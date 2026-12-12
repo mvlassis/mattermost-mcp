@@ -16,8 +16,11 @@ class MattermostClient:
             headers={"Authorization": f"Bearer {token}", "Accept": "application/json"},
             timeout=CLIENT_TIMEOUT,
         )
+        self._my_user = None
+        self._user_cache = {}
 
     async def request(self, method: str, endpoint: str, **kwargs) -> Any:
+        """Simple wrapper for an HTTP request."""
         try:
             response = await self.http.request(
                 method,
@@ -35,3 +38,32 @@ class MattermostClient:
 
     async def close(self):
         await self.http.aclose()
+
+    async def my_user(self):
+        """Cache own user."""
+        if self._my_user is None:
+            user = await self.request("GET", "users/me")
+            self._my_user = {
+                "user_id": user["id"],
+                "username": user["username"],
+                "nickname": user["nickname"],
+                "first_name": user["first_name"],
+                "last_name": user["last_name"],
+            }
+        return self._my_user
+
+    async def resolve_user(self, user_id: str):
+        """Uses caching."""
+        if user_id in self._user_cache:
+            # Cache hit
+            return self._user_cache[user_id]
+        # Cache miss
+        user = await self.request("GET", f"users/{user_id}")
+        result = {
+            "username": user["username"],
+            "nickname": user["nickname"],
+            "first_name": user["first_name"],
+            "last_name": user["last_name"],
+        }
+        self._user_cache[user_id] = result
+        return result

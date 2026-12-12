@@ -12,8 +12,9 @@ def main() -> None:
     parser.add_argument(
         "--log-level", choices=["DEBUG", "INFO", "WARNING", "ERROR"], default="WARNING"
     )
+    parser.add_argument("--log-file", default=None)
 
     args = parser.parse_args()
-    logging.getLogger().setLevel(args.log_level)
+    logging.basicConfig(level=args.log_level, filename=args.log_file, force=True)
 
     mcp.run("stdio")
